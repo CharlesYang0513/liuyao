@@ -144,10 +144,11 @@ dl.yt dt{font-weight:700}dl.yt dd{margin:0}
  </div>
 </div></section>
 
-<footer class="band note" style="padding-top:0"><div class="wrap">農曆換算採用瀏覽器內建中國曆；節氣以太陽黃經近似計算，節氣交接當日的前後幾小時請自行核對萬年曆。</div></footer>
+<footer class="band note" style="padding-top:0"><div class="wrap">農曆換算採用瀏覽器內建中國曆；節氣以太陽黃經近似計算，節氣交接當日的前後幾小時請自行核對萬年曆。<br>引擎版本：v1.1.0（2026-12-26）</div></footer>
 
 <script>
 // ===== 六爻核心計算（可在 node 測試，也內嵌於網頁） =====
+const ENGINE='v1.1.0（2026-12-26）'; // 前一版：GitHub f02cec5（2026-11-26）
 const GAN='甲乙丙丁戊己庚辛壬癸',ZHI='子丑寅卯辰巳午未申酉戌亥',WX='木火土金水';
 const ZE=[4,2,0,0,2,1,1,2,3,3,2,4];
 // 卦索引：初爻 bit0、二爻 bit1、三爻 bit2
@@ -267,14 +268,17 @@ function strength(l,G,moving,chg,others){
  else if(de===el){s+=1.5;pts.push(['+','日辰比扶'])}
  else if(gen(de)===el){s+=1.5;pts.push(['+','日辰生之'])}
  else if(ke(de)===el){s-=1.5;pts.push(['-','受日辰剋'])}
- if(he(l.zhi,G.dz)){s+=0.5;pts.push(['+',moving?'動而逢日合，為合住（暫不能動）':'靜而逢日合，為合起'])}
+ // 動爻逢日合：合絆，不計分（《增刪卜易》六合章）；靜爻逢日合仍為合起
+ if(he(l.zhi,G.dz)){if(moving)pts.push(['0','動而逢日合，為合絆，待沖開（不計分）']);else{s+=0.5;pts.push(['+','靜而逢日合，為合起'])}}
  const cs=csOf(el,G.dz);if(['長生','帝旺'].includes(cs)){s+=0.5;pts.push(['+','在日辰'+cs])}else if(['墓','絕'].includes(cs)){s-=0.5;pts.push(['-','在日辰'+cs])}
  if(G.kong.includes(l.zhi))pts.push(['0',s>0?'旬空，但旺不為空，出旬或逢沖即實':'旬空且衰，為真空，事難成'])
  // 動變
  if(moving&&chg){const c=chg.zhi,ce=ZE[c];
   if(gen(ce)===el){s+=1.5;pts.push(['+',`化出${ZHI[c]}${WX[ce]}，回頭生`])}
   else if(ke(ce)===el){s-=2;pts.push(['-',`化出${ZHI[c]}${WX[ce]}，回頭剋`])}
-  if(JIN[l.zhi]===c){s+=1;pts.push(['+','化進神'])}else if(JIN[c]===l.zhi){s-=1;pts.push(['-','化退神'])}
+  // 戌化丑：各家說法不一，只提示、不計分
+  if(l.zhi===10&&c===1)pts.push(['0','戌化丑，進退未定（各家說法不一，不計分）'])
+  else if(JIN[l.zhi]===c){s+=1;pts.push(['+','化進神'])}else if(JIN[c]===l.zhi){s-=1;pts.push(['-','化退神'])}
   if(chong(l.zhi,c))pts.push(['-','化回頭沖，主反覆'])
   if(G.kong.includes(c))pts.push(['-','化空'])
   if(chong(c,G.mz))pts.push(['-','化月破'])
@@ -283,7 +287,7 @@ function strength(l,G,moving,chg,others){
  // 他爻動：依動爻本身月日旺衰分輕重；用神臨日月，爻不能傷
  let yuan=false,ji=false;
  const onDM=l.zhi===G.dz?'日辰':l.zhi===G.mz?'月建':'';
- for(const o of others){const ob=baseScore(o,G),ost=ob>=2.5?'旺':ob>0?'中平':'衰',nm=`${POS[o.pos-1]}${QIN[o.q]}${ZHI[o.zhi]}`;
+ for(const o of others){const ob=baseScore(o,G),ost=ob>=2.5?'旺':ob>0?'中平':'衰',nm=`${POS[o.pos-1]}${QIN[o.q]}${ZHI[o.zhi]}${he(o.zhi,G.dz)?'（逢日合，合絆待沖開）':''}`;
   if(gen(o.el)===el){const w=ob>=2.5?1.5:ob>0?1:0.5;s+=w;yuan=true;pts.push(['+',`${nm}動來生（原神動，${ost}，+${w}）`])}
   else if(ke(o.el)===el){ji=true;
    if(onDM)pts.push(['0',`${nm}動來剋，但用神臨${onDM}，爻不能傷日月，不為害`]);
